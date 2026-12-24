@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#080d0a">
-<title>540 Interceptor — V0.7</title>
+<title>540 Interceptor — V0.8</title>
 <style>
 
 :root{--bg:#070c09;--panel:#101a13;--line:#34483a;--green:#75e696;--amber:#f0c766;--muted:#91a394;--red:#ef7066}
@@ -72,7 +72,7 @@ footer{grid-column:1/-1;display:flex;justify-content:space-between;font-size:9px
   <div class="panel"><div class="label">GPS SPEED</div><div class="value green" id="speed">--</div><div class="small" id="gpsaccuracy">MPH · WAITING</div></div>
   <div class="panel"><div class="label">VEHICLES</div><div class="value" id="targetcount">0</div><div class="small" id="targetstatus">DETECTOR OFF</div></div>
   <div class="panel"><div class="label">TARGET SPEED</div><div class="value amber" id="targetSpeed">--</div><div class="small">NOT YET MEASURED</div></div>
-  <div class="panel"><div class="label">PLATE / STATE</div><div class="plate" id="plateReadout">— — —</div><div class="note" id="plateStatus">Only display when clearly legible. Experimental OCR not active in this build.</div></div>
+  <div class="panel"><div class="label">PLATE / STATE</div><div class="plate" id="plateReadout">— — —</div><div class="note" id="plateStatus">OCR scans vehicle crops when enabled. Results appear only when confidence and text checks pass; state is not inferred.</div></div>
  </section>
  <section class="panel">
   <div class="label">TRACKED VEHICLES</div>
@@ -95,21 +95,25 @@ footer{grid-column:1/-1;display:flex;justify-content:space-between;font-size:9px
    <button class="primary" id="gpsBtn">START GPS</button>
    <button class="primary" id="detectBtn">START DETECTION</button>
    <button id="soundBtn">3-STEP SQUELCH TEST</button>
+   <button id="ocrBtn">ENABLE PLATE OCR</button>
   </div>
   <div class="note" style="margin-top:8px" id="details">Start camera, GPS, and detection separately. First model load needs internet. Audio is a synthesized test tone, not a recording of police equipment.</div>
  </details>
 </aside>
-<footer><span>540 INTERCEPTOR · V0.7</span><span>CAMERA-BASED DEMO / NOT RADAR EQUIPMENT</span></footer>
+<footer><span>540 INTERCEPTOR · V0.8</span><span>CAMERA-BASED DEMO / NOT RADAR EQUIPMENT</span></footer>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script>
 
 const $=id=>document.getElementById(id);
 let stream=null,watchId=null,model=null,detecting=false,lastRun=0,tracks=[],nextId=1,audioCtx=null,rafId=0;
 const allowed=new Set(['car','truck','bus','motorcycle']);
 let operatingMode='stationary';
+let ocrEnabled=false,ocrWorker=null,ocrBusy=false,ocrLastLoad=0;
+const plateResults=new Map();
 $('modeSelect').addEventListener('change',e=>{
  operatingMode=e.target.value;
  if(operatingMode==='stationary'){
@@ -180,7 +184,7 @@ function stopDetection(){
  detecting=false;if(rafId)cancelAnimationFrame(rafId);rafId=0;
  $('detectBtn').textContent='START DETECTION';$('detectBtn').disabled=false;
  $('visionstate').textContent='DETECTOR STOPPED';$('targetstatus').textContent='DETECTOR OFF';
- tracks=[];$('targetcount').textContent='0';$('targets').textContent='No detections yet.';$('selected').textContent='No target selected';
+ tracks=[];plateResults.clear();$('plateReadout').textContent='— — —';$('plateStatus').textContent='No verified plate read.';$('targetcount').textContent='0';$('targets').textContent='No detections yet.';$('selected').textContent='No target selected';
  const c=$('boxes');c.getContext('2d').clearRect(0,0,c.width,c.height);
 }
 $('detectBtn').onclick=()=>{if(detecting)stopDetection();else startDetection()};
@@ -274,7 +278,61 @@ $('soundBtn').onclick=async()=>{
  }catch(e){$('details').textContent='Audio error: '+e.message}
 };
 
-/* Keep the plate panel conservative: no speculative plate/state output. */
+/* Conservative experimental plate OCR: scan one sufficiently large vehicle crop at a time. */
+async function ensureOcrWorker(){
+ if(ocrWorker)return ocrWorker;
+ if(!window.Tesseract)throw Error('OCR library did not load. Check internet and reload.');
+ $('plateStatus').textContent='Loading text-recognition engine…';
+ ocrWorker=await Tesseract.createWorker('eng',1);
+ await ocrWorker.setParameters({tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789',preserve_interword_spaces:'1'});
+ return ocrWorker;
+}
+function makePlateCrop(track){
+ const [x,y,w,h]=track.bbox,video=$('video');
+ const sx=Math.max(0,Math.round(x+w*.06)), sy=Math.max(0,Math.round(y+h*.42));
+ const sw=Math.min(video.videoWidth-sx,Math.round(w*.88)), sh=Math.min(video.videoHeight-sy,Math.round(h*.52));
+ if(sw<28||sh<12)return null;
+ const c=document.createElement('canvas');c.width=Math.max(1,sw*3);c.height=Math.max(1,sh*3);
+ const ctx=c.getContext('2d',{willReadFrequently:true});
+ ctx.drawImage(video,sx,sy,sw,sh,0,0,c.width,c.height);
+ const im=ctx.getImageData(0,0,c.width,c.height),d=im.data;
+ for(let i=0;i<d.length;i+=4){
+  const gray=.299*d[i]+.587*d[i+1]+.114*d[i+2];
+  const v=gray>155?255:gray<95?0:Math.round((gray-95)*4.25);
+  d[i]=d[i+1]=d[i+2]=v;
+ }
+ ctx.putImageData(im,0,0);return c;
+}
+async function scanPlate(track){
+ if(ocrBusy)return;ocrBusy=true;
+ try{
+  const worker=await ensureOcrWorker(),crop=makePlateCrop(track);
+  if(!crop)return;
+  const result=await worker.recognize(crop);
+  const raw=(result.data.text||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  const confidence=Number(result.data.confidence)||0;
+  // Require a plausible plate-length string and a high OCR confidence. No state guessing.
+  if(confidence>=82&&/^[A-Z0-9]{5,8}$/.test(raw)){
+   plateResults.set(track.id,{text:raw,confidence});
+   $('plateReadout').textContent=raw;
+   $('plateStatus').textContent=`${track.id} · OCR confidence ${Math.round(confidence)}% · STATE NOT IDENTIFIED`;
+  }else if(!plateResults.size){
+   $('plateReadout').textContent='— — —';
+   $('plateStatus').textContent='No high-confidence plate read. Move closer / improve lighting; app will not guess.';
+  }
+ }finally{ocrBusy=false}
+}
+$('ocrBtn').onclick=async()=>{
+ ocrEnabled=!ocrEnabled;
+ $('ocrBtn').textContent=ocrEnabled?'DISABLE PLATE OCR':'ENABLE PLATE OCR';
+ if(ocrEnabled){
+  $('plateStatus').textContent='Plate OCR enabled. Scanning larger vehicle crops; reads may fail if plates are angled, blurred, small, or obstructed.';
+  try{await ensureOcrWorker()}catch(e){ocrEnabled=false;$('ocrBtn').textContent='ENABLE PLATE OCR';$('plateStatus').textContent='OCR unavailable: '+e.message}
+ }else{
+  $('plateReadout').textContent='— — —';$('plateStatus').textContent='Plate OCR disabled.';
+ }
+};
+
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden&&detecting){stopDetection();$('details').textContent='Detection paused because Safari went into the background. Restart it when visible.'}
 });
