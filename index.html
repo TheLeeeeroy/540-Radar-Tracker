@@ -4,161 +4,258 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#080d0a">
-<title>540 Interceptor — V0.4</title>
+<title>540 Interceptor — V0.6</title>
 <style>
-:root{--bg:#080d0a;--panel:#121b15;--line:#354438;--green:#6fe08b;--amber:#edc45d;--muted:#91a394;--red:#ef7066}
-*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:#e3ebe2;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;height:100%;overflow:hidden}
-body{padding:env(safe-area-inset-top) 10px env(safe-area-inset-bottom)}
-.app{height:100%;max-width:1200px;margin:auto;display:flex;flex-direction:column;gap:7px;padding:7px 0}
-header{display:flex;justify-content:space-between;align-items:center;gap:8px}
-h1{font-size:clamp(18px,3vw,26px);letter-spacing:1.5px;margin:0}.sub,.small{font-size:10px;color:var(--muted);letter-spacing:.7px}
-.status{border:1px solid #46624b;color:var(--green);padding:5px 8px;border-radius:5px;font-size:10px;white-space:nowrap}
-.camera{position:relative;flex:1;min-height:145px;background:#111a14;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+
+:root{--bg:#070c09;--panel:#101a13;--line:#34483a;--green:#75e696;--amber:#f0c766;--muted:#91a394;--red:#ef7066}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:#e3ebe2;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.app{height:100dvh;max-width:1800px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(205px,25vw);grid-template-rows:auto minmax(0,1fr) auto;gap:8px;padding:8px}
+header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:34px}
+h1{font-size:clamp(16px,2.2vw,25px);letter-spacing:1.5px;margin:0}.sub,.small{font-size:9px;color:var(--muted);letter-spacing:.6px}
+.status{border:1px solid #46624b;color:var(--green);padding:5px 8px;border-radius:5px;font-size:9px;white-space:nowrap}
+.camera{position:relative;min-width:0;min-height:0;background:#111a14;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 video{width:100%;height:100%;object-fit:cover;display:block;background:#09100b}
 #boxes{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .camlabel{position:absolute;top:8px;left:9px;background:#07100dcc;padding:5px 7px;font-size:10px;color:#a9c6ad;z-index:2}
 .camfoot{position:absolute;bottom:8px;left:9px;right:9px;display:flex;justify-content:space-between;color:#d2e2d3;font-size:9px;text-shadow:0 1px 3px #000;z-index:2}
-.cross{position:absolute;left:50%;top:50%;width:22px;height:22px;transform:translate(-50%,-50%);pointer-events:none;z-index:2}
+.cross{position:absolute;left:50%;top:50%;width:22px;height:22px;transform:translate(-50%,-50%);pointer-events:none;z-index:2;opacity:.55}
 .cross:before,.cross:after{content:"";position:absolute;background:#edc45d}.cross:before{width:1px;height:22px;left:10px}.cross:after{height:1px;width:22px;top:10px}
-.metrics{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:8px;min-width:0}
-.label{font-size:9px;color:var(--muted);letter-spacing:.7px}.value{font-size:clamp(23px,5vw,40px);line-height:1.15;font-weight:800;margin:3px 0}.green{color:var(--green)}.amber{color:var(--amber)}.red{color:var(--red)}
-.bottom{display:grid;grid-template-columns:1fr 1.15fr;gap:7px;min-height:0}
-button{background:#1c2b20;color:#e5eee4;border:1px solid #4a654e;border-radius:6px;padding:9px 10px;font:inherit;font-size:10px;font-weight:700;letter-spacing:.4px}
+.sidebar{display:flex;flex-direction:column;gap:7px;min-height:0;overflow:auto}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:9px;min-width:0}
+.label{font-size:9px;color:var(--muted);letter-spacing:.7px}.value{font-size:clamp(22px,3vw,38px);line-height:1.1;font-weight:800;margin:4px 0}.green{color:var(--green)}.amber{color:var(--amber)}.red{color:var(--red)}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.metric-wide{grid-column:1/-1}
+.plate{font-size:clamp(15px,2vw,21px);font-weight:800;color:var(--amber);letter-spacing:1.5px;background:#090e0b;padding:8px;border-radius:5px;margin-top:5px;min-height:34px}
+.note{font-size:9px;color:var(--muted);line-height:1.4}
+#targets{font-size:10px;color:#c9d9ca;line-height:1.5;max-height:100px;overflow:auto;margin-top:6px}
+details{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:8px}
+summary{cursor:pointer;color:var(--green);font-size:10px;font-weight:800;letter-spacing:.7px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"＋";float:right}
+details[open] summary:after{content:"－"}
+.controls{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+button{background:#1c2b20;color:#e5eee4;border:1px solid #4a654e;border-radius:6px;padding:9px 10px;font:inherit;font-size:10px;font-weight:700;letter-spacing:.3px}
 button.primary{background:#174326;border-color:#62b779;color:#dff9e4}
 button:disabled{opacity:.45}
-.controls{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
-.plate{font-size:clamp(17px,3vw,24px);font-weight:800;color:var(--amber);letter-spacing:2px;background:#090e0b;padding:7px;border-radius:5px;margin-top:5px}
-.note{font-size:9px;color:var(--muted);line-height:1.35}
-footer{display:flex;justify-content:space-between;font-size:9px;color:#788a7c}
-#targets{font-size:10px;color:#c9d9ca;line-height:1.45;max-height:74px;overflow:auto;margin-top:5px}
-@media(orientation:portrait){.app{gap:6px}.camera{min-height:28vh;max-height:36vh}.metrics{grid-template-columns:repeat(3,1fr)}.bottom{grid-template-columns:1fr 1fr}.panel{padding:7px}}
+footer{grid-column:1/-1;display:flex;justify-content:space-between;font-size:9px;color:#788a7c;gap:8px}
+@media(orientation:portrait){
+ .app{grid-template-columns:1fr;grid-template-rows:auto minmax(34vh,1fr) auto auto;overflow:auto;height:100dvh}
+ .camera{grid-row:2;min-height:34vh}
+ .sidebar{grid-row:3;display:grid;grid-template-columns:1fr 1fr;overflow:visible}
+ .metrics{grid-column:1/-1}
+ footer{grid-row:4}
+}
+@media(max-height:430px) and (orientation:landscape){
+ .app{gap:5px;padding:5px}
+ header{min-height:26px}
+ .sidebar{gap:5px}
+ .panel{padding:6px}
+ .value{font-size:clamp(18px,3.4vh,28px)}
+ .note{font-size:8px}
+}
+
 </style>
 </head>
 <body>
+
 <div class="app">
-<header><div><h1>540 INTERCEPTOR</h1><div class="sub">FORWARD OPTICS / LIVE CV DEMO</div></div><div class="status" id="status">STANDBY</div></header>
+<header><div><h1>540 INTERCEPTOR</h1><div class="sub">FORWARD OPTICS / LIVE VEHICLE TRACKING</div></div><div class="status" id="status">STANDBY</div></header>
 <section class="camera">
  <video id="video" autoplay muted playsinline></video><canvas id="boxes"></canvas>
  <div class="camlabel">CAM 01 / FORWARD</div><div class="cross"></div>
  <div class="camfoot"><span id="camstate">CAMERA NOT STARTED</span><span id="visionstate">DETECTOR NOT LOADED</span></div>
 </section>
-<section class="metrics">
- <div class="panel"><div class="label">PATROL SPEED / GPS</div><div class="value green" id="speed">--</div><div class="small" id="gpsaccuracy">MPH · WAITING FOR GPS</div></div>
- <div class="panel"><div class="label">TARGET SPEED</div><div class="value amber">--</div><div class="small">NOT MEASURED</div></div>
- <div class="panel"><div class="label">VEHICLE TARGETS</div><div class="value" id="targetcount">0</div><div class="small" id="targetstatus">DETECTOR OFF</div></div>
-</section>
-<section class="bottom">
- <div class="panel">
-  <div class="label">VEHICLE CLASSIFICATION</div><div style="font-size:15px;margin:6px 0" id="selected">No target selected</div>
-  <div class="small">Live classes: car / truck / bus / motorcycle</div>
+<aside class="sidebar">
+ <section class="metrics">
+  <div class="panel"><div class="label">GPS SPEED</div><div class="value green" id="speed">--</div><div class="small" id="gpsaccuracy">MPH · WAITING</div></div>
+  <div class="panel"><div class="label">VEHICLES</div><div class="value" id="targetcount">0</div><div class="small" id="targetstatus">DETECTOR OFF</div></div>
+  <div class="panel"><div class="label">TARGET SPEED</div><div class="value amber" id="targetSpeed">--</div><div class="small">NOT YET MEASURED</div></div>
+  <div class="panel"><div class="label">PLATE / STATE</div><div class="plate" id="plateReadout">— — —</div><div class="note" id="plateStatus">Only display when clearly legible. Experimental OCR not active in this build.</div></div>
+ </section>
+ <section class="panel">
+  <div class="label">TRACKED VEHICLES</div>
+  <div style="font-size:14px;margin:6px 0" id="selected">No target selected</div>
+  <div class="small">CLASS / COLOR ESTIMATES</div>
   <div id="targets">No detections yet.</div>
-  <div class="label" style="margin-top:9px">PLATE OCR</div><div class="plate">NOT IMPLEMENTED</div>
-  <div class="note">No plate images or plate numbers are captured or stored in this build.</div>
- </div>
- <div class="panel">
-  <div class="label">SENSOR CONTROLS</div>
+ </section>
+ <details id="controls">
+  <summary>SENSOR CONTROLS</summary>
   <div class="controls">
    <button class="primary" id="cameraBtn">START CAMERA</button>
    <button class="primary" id="gpsBtn">START GPS</button>
    <button class="primary" id="detectBtn">START DETECTION</button>
-   <button id="soundBtn">TEST TONE</button>
+   <button id="soundBtn">3-STEP SQUELCH TEST</button>
   </div>
-  <div class="note" style="margin-top:8px" id="details">Start camera and GPS separately. Load the vehicle detector when the camera is running. First model load needs internet access.</div>
- </div>
-</section>
-<footer><span>540 INTERCEPTOR · V0.4</span><span>DEMO / NOT RADAR EQUIPMENT</span></footer>
+  <div class="note" style="margin-top:8px" id="details">Start camera, GPS, and detection separately. First model load needs internet. Audio is a synthesized test tone, not a recording of police equipment.</div>
+ </details>
+</aside>
+<footer><span>540 INTERCEPTOR · V0.6</span><span>CAMERA-BASED DEMO / NOT RADAR EQUIPMENT</span></footer>
 </div>
+
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
 <script>
+
 const $=id=>document.getElementById(id);
-let stream=null,watchId=null,model=null,detecting=false,lastRun=0,tracks=[],nextId=1,audioCtx=null;
+let stream=null,watchId=null,model=null,detecting=false,lastRun=0,tracks=[],nextId=1,audioCtx=null,rafId=0;
 const allowed=new Set(['car','truck','bus','motorcycle']);
 function status(s){$('status').textContent=s}
-function fitCanvas(){const c=$('boxes'),r=c.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);c.width=Math.round(r.width*dpr);c.height=Math.round(r.height*dpr)}
+function fitCanvas(){
+ const c=$('boxes'),r=c.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);
+ c.width=Math.max(1,Math.round(r.width*dpr));c.height=Math.max(1,Math.round(r.height*dpr));
+}
 window.addEventListener('resize',fitCanvas);
+if(window.ResizeObserver)new ResizeObserver(fitCanvas).observe($('camera'));
+
+/* Camera */
 $('cameraBtn').onclick=async()=>{
  try{
-  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;$('video').srcObject=null;$('cameraBtn').textContent='START CAMERA';$('camstate').textContent='CAMERA STOPPED';stopDetection();status('STANDBY');return}
+  if(stream){
+   stopDetection();stream.getTracks().forEach(t=>t.stop());stream=null;$('video').srcObject=null;
+   $('cameraBtn').textContent='START CAMERA';$('camstate').textContent='CAMERA STOPPED';status('STANDBY');return;
+  }
   if(!navigator.mediaDevices?.getUserMedia)throw Error('Open this page directly in Safari over HTTPS.');
-  stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}});
-  $('video').srcObject=stream;await $('video').play();fitCanvas();$('cameraBtn').textContent='STOP CAMERA';$('camstate').textContent='LIVE CAMERA CONNECTED';status('CAMERA LIVE');$('details').textContent='Camera connected. Tap START DETECTION to load the on-device vehicle detector.';
+  stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30,max:30}}});
+  $('video').srcObject=stream;await $('video').play();fitCanvas();
+  $('cameraBtn').textContent='STOP CAMERA';$('camstate').textContent='LIVE CAMERA CONNECTED';status('CAMERA LIVE');
+  $('details').textContent='Camera connected. Start detection when ready. Landscape mode gives the camera most of the display.';
  }catch(e){$('details').textContent='Camera error: '+e.message;status('CAMERA ERROR')}
 };
+
+/* GPS */
 $('gpsBtn').onclick=()=>{
- if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null;$('gpsBtn').textContent='START GPS';$('gpsaccuracy').textContent='GPS STOPPED';return}
+ if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null;$('gpsBtn').textContent='START GPS';$('gpsaccuracy').textContent='GPS STOPPED';$('speed').textContent='--';return}
  if(!navigator.geolocation){$('details').textContent='Geolocation unavailable.';return}
  $('gpsBtn').disabled=true;
  watchId=navigator.geolocation.watchPosition(p=>{
   const c=p.coords;
-  if(c.speed!==null&&Number.isFinite(c.speed)){$('speed').textContent=Math.round(c.speed*2.236936);$('gpsaccuracy').textContent=`MPH · ±${Math.round(c.accuracy)} M ACCURACY`}
+  if(c.speed!==null&&Number.isFinite(c.speed)){$('speed').textContent=Math.round(c.speed*2.236936);$('gpsaccuracy').textContent=`MPH · ±${Math.round(c.accuracy)} M`}
   else{$('speed').textContent='--';$('gpsaccuracy').textContent=`SPEED UNAVAILABLE · ±${Math.round(c.accuracy)} M`}
   $('gpsBtn').disabled=false;$('gpsBtn').textContent='STOP GPS';status('GPS ACTIVE');
  },e=>{$('details').textContent='GPS error: '+e.message;$('gpsBtn').disabled=false;status('GPS ERROR')},{enableHighAccuracy:true,maximumAge:1000,timeout:20000});
 };
+
+/* Vehicle detection and smoothed tracking */
 async function startDetection(){
  if(!stream){$('details').textContent='Start the camera first.';return}
  try{
   $('detectBtn').disabled=true;$('visionstate').textContent='LOADING MODEL…';$('targetstatus').textContent='LOADING MODEL';
-  if(!window.tf||!window.cocoSsd)throw Error('Detection libraries did not load. Check internet and reload the page.');
+  if(!window.tf||!window.cocoSsd)throw Error('Detection libraries did not load. Check internet and reload.');
   await tf.ready();model=await cocoSsd.load({base:'lite_mobilenet_v2'});
-  detecting=true;$('detectBtn').textContent='STOP DETECTION';$('detectBtn').disabled=false;$('visionstate').textContent='VEHICLE DETECTOR ACTIVE';$('targetstatus').textContent='LIVE DETECTION';status('VISION ACTIVE');$('details').textContent='Vehicle detection is running in Safari. Processing is intentionally throttled to reduce heat and battery use.';
-  requestAnimationFrame(loop);
+  detecting=true;$('detectBtn').textContent='STOP DETECTION';$('detectBtn').disabled=false;
+  $('visionstate').textContent='VEHICLE DETECTOR ACTIVE';$('targetstatus').textContent='LIVE DETECTION';status('VISION ACTIVE');
+  $('details').textContent='Detection active. Boxes are smoothed between model updates; classification updates when a new frame is analyzed.';
+  lastRun=0;requestAnimationFrame(loop);
  }catch(e){$('details').textContent='Detector error: '+e.message;$('visionstate').textContent='DETECTOR ERROR';$('detectBtn').disabled=false;status('VISION ERROR')}
 }
-function stopDetection(){detecting=false;$('detectBtn').textContent='START DETECTION';$('detectBtn').disabled=false;$('visionstate').textContent='DETECTOR STOPPED';$('targetstatus').textContent='DETECTOR OFF';$('boxes').getContext('2d').clearRect(0,0,$('boxes').width,$('boxes').height)}
+function stopDetection(){
+ detecting=false;if(rafId)cancelAnimationFrame(rafId);rafId=0;
+ $('detectBtn').textContent='START DETECTION';$('detectBtn').disabled=false;
+ $('visionstate').textContent='DETECTOR STOPPED';$('targetstatus').textContent='DETECTOR OFF';
+ tracks=[];$('targetcount').textContent='0';$('targets').textContent='No detections yet.';$('selected').textContent='No target selected';
+ const c=$('boxes');c.getContext('2d').clearRect(0,0,c.width,c.height);
+}
 $('detectBtn').onclick=()=>{if(detecting)stopDetection();else startDetection()};
+
 async function loop(ts){
  if(!detecting||!model||!stream)return;
- if(ts-lastRun>650&&$('video').readyState>=2){
+ if(ts-lastRun>560&&$('video').readyState>=2){
   lastRun=ts;
   try{
    const preds=await model.detect($('video'),20,0.48);
-   const hits=preds.filter(p=>allowed.has(p.class));
-   updateTracks(hits);
-   draw(hits);
+   updateTracks(preds.filter(p=>allowed.has(p.class)));
   }catch(e){$('details').textContent='Frame analysis error: '+e.message;stopDetection();return}
  }
- if(detecting)requestAnimationFrame(loop);
+ drawSmoothed();
+ if(detecting)rafId=requestAnimationFrame(loop);
+}
+function estimateColor(video,bbox){
+ try{
+  const [x,y,w,h]=bbox,canvas=document.createElement('canvas');canvas.width=12;canvas.height=12;
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
+  ctx.drawImage(video,Math.max(0,x+w*.25),Math.max(0,y+h*.25),Math.max(1,w*.5),Math.max(1,h*.5),0,0,12,12);
+  const d=ctx.getImageData(0,0,12,12).data;let r=0,g=0,b=0,n=0;
+  for(let i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];b+=d[i+2];n++}
+  r/=n;g/=n;b/=n;const max=Math.max(r,g,b),min=Math.min(r,g,b);
+  if(max<55)return 'dark';if(max-min<22)return max>190?'white':'gray';
+  if(r>g*1.25&&r>b*1.2)return 'red';if(g>r*1.18&&g>b*1.12)return 'green';
+  if(b>r*1.18&&b>g*1.1)return 'blue';if(r>g*1.12&&g>b*1.08)return 'brown/tan';
+  if(r>190&&g>150&&b<120)return 'yellow';return 'unknown';
+ }catch(_){return 'unknown'}
 }
 function updateTracks(hits){
- const now=Date.now(),old=tracks;let used=new Set(),fresh=[];
+ const now=performance.now(),old=tracks;let used=new Set();
+ const fresh=[];
  for(const h of hits){
   const [x,y,w,hh]=h.bbox,cx=x+w/2,cy=y+hh/2;
   let best=-1,bestD=Infinity;
-  old.forEach((t,i)=>{if(used.has(i))return;const d=Math.hypot(cx-t.cx,cy-t.cy);if(d<bestD&&d<Math.max(65,w*.8)){best=i;bestD=d}});
-  let id;if(best>=0){used.add(best);id=old[best].id}else{id='TGT '+String(nextId++).padStart(2,'0')}
-  fresh.push({id,cx,cy,bbox:h.bbox,cls:h.class,score:h.score,time:now});
+  old.forEach((t,i)=>{
+   if(used.has(i))return;
+   const d=Math.hypot(cx-t.cx,cy-t.cy);
+   const gate=Math.max(85,Math.max(w,t.bbox[2])*.95);
+   if(d<bestD&&d<gate){best=i;bestD=d}
+  });
+  if(best>=0){
+   used.add(best);const prev=old[best];
+   fresh.push({...prev,targetX:cx,targetY:cy,targetBox:h.bbox,cls:h.class,score:h.score,color:estimateColor($('video'),h.bbox),lastSeen:now});
+  }else{
+   fresh.push({id:'TGT '+String(nextId++).padStart(2,'0'),cx,cy,targetX:cx,targetY:cy,bbox:h.bbox,targetBox:h.bbox,cls:h.class,score:h.score,color:estimateColor($('video'),h.bbox),lastSeen:now});
+  }
  }
  tracks=fresh;
  $('targetcount').textContent=String(fresh.length);
- $('targets').innerHTML=fresh.length?fresh.map(t=>`${t.id} · ${t.cls.toUpperCase()} · ${Math.round(t.score*100)}%`).join('<br>'):'No vehicles detected in current frame.';
- $('selected').textContent=fresh.length?`${fresh[0].id} · ${fresh[0].cls.toUpperCase()}`:'No target selected';
+ $('targets').innerHTML=fresh.length?fresh.map(t=>`${t.id} · ${t.cls.toUpperCase()} · ${t.color.toUpperCase()} · ${Math.round(t.score*100)}%`).join('<br>'):'No vehicles detected in current frame.';
+ $('selected').textContent=fresh.length?`${fresh[0].id} · ${fresh[0].cls.toUpperCase()} · ${fresh[0].color.toUpperCase()}`:'No target selected';
 }
-function draw(hits){
+function drawSmoothed(){
  const c=$('boxes'),ctx=c.getContext('2d'),v=$('video'),vw=v.videoWidth,vh=v.videoHeight;
  if(!vw||!vh)return;ctx.clearRect(0,0,c.width,c.height);
  const cw=c.width,ch=c.height,scale=Math.max(cw/vw,ch/vh),dw=vw*scale,dh=vh*scale,ox=(cw-dw)/2,oy=(ch-dh)/2;
- ctx.lineWidth=2.5;ctx.font=`${Math.max(11,cw*.018)}px monospace`;
- for(let i=0;i<hits.length;i++){
-  const p=hits[i],t=tracks[i];if(!t)continue;const [x,y,w,h]=p.bbox;
-  const X=ox+x*scale,Y=oy+y*scale,W=w*scale,H=h*scale;
+ const alpha=.34;
+ ctx.lineWidth=Math.max(2,cw*.0025);ctx.font=`${Math.max(11,cw*.018)}px monospace`;
+ for(const t of tracks){
+  t.cx+=(t.targetX-t.cx)*alpha;t.cy+=(t.targetY-t.cy)*alpha;
+  for(let i=0;i<4;i++)t.bbox[i]+=(t.targetBox[i]-t.bbox[i])*alpha;
+  const [x,y,w,h]=t.bbox,X=ox+x*scale,Y=oy+y*scale,W=w*scale,H=h*scale;
   ctx.strokeStyle='#71e18d';ctx.strokeRect(X,Y,W,H);ctx.fillStyle='#71e18d';
-  const label=`${t.id} ${p.class.toUpperCase()} ${Math.round(p.score*100)}%`,tw=ctx.measureText(label).width;
-  ctx.fillRect(X,Y-19,tw+9,18);ctx.fillStyle='#07100a';ctx.fillText(label,X+4,Y-5);
+  const label=`${t.id} ${t.cls.toUpperCase()} ${Math.round(t.score*100)}%`,tw=ctx.measureText(label).width;
+  const top=Math.max(2,Y-20);ctx.fillRect(X,top,tw+10,19);ctx.fillStyle='#07100a';ctx.fillText(label,X+5,top+14);
  }
 }
+
+/* Three-stage synthesized high / medium / low squelch audition */
 $('soundBtn').onclick=async()=>{
  try{
-  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw Error('Web Audio is not supported in this browser.');
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw Error('Web Audio is not supported.');
   audioCtx=audioCtx||new AC();if(audioCtx.state!=='running')await audioCtx.resume();
   const now=audioCtx.currentTime;
-  [0,.22,.44].forEach((delay,i)=>{const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.type='sine';osc.frequency.setValueAtTime(i===1?1040:780,now+delay);gain.gain.setValueAtTime(.0001,now+delay);gain.gain.exponentialRampToValueAtTime(.16,now+delay+.025);gain.gain.exponentialRampToValueAtTime(.0001,now+delay+.13);osc.connect(gain);gain.connect(audioCtx.destination);osc.start(now+delay);osc.stop(now+delay+.15)});
-  $('details').textContent='Three-tone audio test sent. Check iPhone ringer/silent mode, media volume and audio output if you cannot hear it.';
+  const stages=[{f:1650,d:.16,w:'square'},{f:1120,d:.22,w:'triangle'},{f:720,d:.28,w:'sawtooth'}];
+  let cursor=0;
+  stages.forEach((s,i)=>{
+   const osc=audioCtx.createOscillator(),gain=audioCtx.createGain(),filter=audioCtx.createBiquadFilter();
+   const start=now+cursor;osc.type=s.w;osc.frequency.setValueAtTime(s.f,start);
+   osc.frequency.exponentialRampToValueAtTime(s.f*.82,start+s.d);
+   filter.type='lowpass';filter.frequency.setValueAtTime(3200-i*650,start);
+   gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(.075,start+.012);
+   gain.gain.setValueAtTime(.055,start+s.d*.65);gain.gain.exponentialRampToValueAtTime(.0001,start+s.d);
+   osc.connect(filter);filter.connect(gain);gain.connect(audioCtx.destination);
+   osc.start(start);osc.stop(start+s.d+.01);cursor+=s.d+.09;
+  });
+  $('details').textContent='Three-stage squelch audition: HIGH → MID → LOW. Synthesized tones for tuning; not a recording or exact reproduction of police radar equipment.';
  }catch(e){$('details').textContent='Audio error: '+e.message}
 };
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&detecting){stopDetection();$('details').textContent='Detection paused because Safari went into the background. Restart it when the page is visible.'}});
-window.addEventListener('pagehide',()=>{if(stream)stream.getTracks().forEach(t=>t.stop());if(watchId!==null)navigator.geolocation.clearWatch(watchId)});
+
+/* Keep the plate panel conservative: no speculative plate/state output. */
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden&&detecting){stopDetection();$('details').textContent='Detection paused because Safari went into the background. Restart it when visible.'}
+});
+window.addEventListener('pagehide',()=>{
+ if(stream)stream.getTracks().forEach(t=>t.stop());
+ if(watchId!==null)navigator.geolocation.clearWatch(watchId);
+});
+fitCanvas();
+
 </script>
 </body></html>
