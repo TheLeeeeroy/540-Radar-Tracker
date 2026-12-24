@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#080d0a">
-<title>540 Interceptor — V0.6</title>
+<title>540 Interceptor — V0.7</title>
 <style>
 
 :root{--bg:#070c09;--panel:#101a13;--line:#34483a;--green:#75e696;--amber:#f0c766;--muted:#91a394;--red:#ef7066}
@@ -82,6 +82,14 @@ footer{grid-column:1/-1;display:flex;justify-content:space-between;font-size:9px
  </section>
  <details id="controls">
   <summary>SENSOR CONTROLS</summary>
+  <div style="margin-top:9px">
+   <div class="label" style="margin-bottom:5px">OPERATING MODE</div>
+   <select id="modeSelect" style="width:100%;background:#0b140e;color:#e5eee4;border:1px solid #4a654e;border-radius:6px;padding:9px;font:inherit;font-size:11px">
+    <option value="stationary">STATIONARY — FIXED CAMERA</option>
+    <option value="moving">MOVING — VEHICLE-MOUNTED CAMERA</option>
+   </select>
+   <div class="note" id="modeDescription" style="margin-top:6px">Fixed-camera mode: intended for a parked camera observing passing traffic. Speed estimation requires measured reference distance and calibration.</div>
+  </div>
   <div class="controls">
    <button class="primary" id="cameraBtn">START CAMERA</button>
    <button class="primary" id="gpsBtn">START GPS</button>
@@ -91,7 +99,7 @@ footer{grid-column:1/-1;display:flex;justify-content:space-between;font-size:9px
   <div class="note" style="margin-top:8px" id="details">Start camera, GPS, and detection separately. First model load needs internet. Audio is a synthesized test tone, not a recording of police equipment.</div>
  </details>
 </aside>
-<footer><span>540 INTERCEPTOR · V0.6</span><span>CAMERA-BASED DEMO / NOT RADAR EQUIPMENT</span></footer>
+<footer><span>540 INTERCEPTOR · V0.7</span><span>CAMERA-BASED DEMO / NOT RADAR EQUIPMENT</span></footer>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
@@ -101,6 +109,19 @@ footer{grid-column:1/-1;display:flex;justify-content:space-between;font-size:9px
 const $=id=>document.getElementById(id);
 let stream=null,watchId=null,model=null,detecting=false,lastRun=0,tracks=[],nextId=1,audioCtx=null,rafId=0;
 const allowed=new Set(['car','truck','bus','motorcycle']);
+let operatingMode='stationary';
+$('modeSelect').addEventListener('change',e=>{
+ operatingMode=e.target.value;
+ if(operatingMode==='stationary'){
+  $('modeDescription').textContent='Fixed-camera mode: intended for a parked camera observing passing traffic. Speed estimation requires measured reference distance and calibration.';
+  $('targetSpeed').textContent='--';
+  $('details').textContent='STATIONARY MODE selected. Next step for speed: calibrate a known roadside distance and time a vehicle between reference points.';
+ }else{
+  $('modeDescription').textContent='Moving-camera mode: intended for a vehicle-mounted camera. Speed estimation will require camera-motion compensation plus GPS/visual tracking; no target speed is calculated yet.';
+  $('targetSpeed').textContent='--';
+  $('details').textContent='MOVING MODE selected. Target speed remains unavailable until camera motion is compensated and the system is calibrated. Have a passenger operate the app; never handle it while driving.';
+ }
+});
 function status(s){$('status').textContent=s}
 function fitCanvas(){
  const c=$('boxes'),r=c.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);
@@ -151,7 +172,7 @@ async function startDetection(){
   await tf.ready();model=await cocoSsd.load({base:'lite_mobilenet_v2'});
   detecting=true;$('detectBtn').textContent='STOP DETECTION';$('detectBtn').disabled=false;
   $('visionstate').textContent='VEHICLE DETECTOR ACTIVE';$('targetstatus').textContent='LIVE DETECTION';status('VISION ACTIVE');
-  $('details').textContent='Detection active. Boxes are smoothed between model updates; classification updates when a new frame is analyzed.';
+  $('details').textContent=`Detection active in ${operatingMode.toUpperCase()} mode. Boxes are smoothed between model updates. Target speed is not calculated in this build.`;
   lastRun=0;requestAnimationFrame(loop);
  }catch(e){$('details').textContent='Detector error: '+e.message;$('visionstate').textContent='DETECTOR ERROR';$('detectBtn').disabled=false;status('VISION ERROR')}
 }
@@ -211,6 +232,7 @@ function updateTracks(hits){
  }
  tracks=fresh;
  $('targetcount').textContent=String(fresh.length);
+ $('targetSpeed').textContent='--';
  $('targets').innerHTML=fresh.length?fresh.map(t=>`${t.id} · ${t.cls.toUpperCase()} · ${t.color.toUpperCase()} · ${Math.round(t.score*100)}%`).join('<br>'):'No vehicles detected in current frame.';
  $('selected').textContent=fresh.length?`${fresh[0].id} · ${fresh[0].cls.toUpperCase()} · ${fresh[0].color.toUpperCase()}`:'No target selected';
 }
